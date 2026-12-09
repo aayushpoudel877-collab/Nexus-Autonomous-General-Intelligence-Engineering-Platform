@@ -87,7 +87,8 @@ services:
       postgres:
         condition: service_healthy
       api:
-        condition: service_started
+        condition: service_healthy
+    restart: unless-stopped
   web:
     build:
       context: apps/web
