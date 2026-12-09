@@ -33,6 +33,7 @@ type QueryResult = {
   retrieval_mode: string;
   character_ngram_weight: number;
   evidence: Evidence[];
+  answer: { text: string; citations: string[]; abstained: boolean; model: string } | null;
   note: string;
 };
 type CreatedResponse = { document: Document; created: boolean };
@@ -318,6 +319,7 @@ export default function RAGStudioPage() {
               {queryResult && (
                 <div className="rag-results">
                   <div className="rag-results-heading"><div><p className="rag-kicker">SEARCH RESULTS</p><h3>{queryResult.evidence.length ? queryResult.evidence.length + " relevant passage" + (queryResult.evidence.length === 1 ? "" : "s") + " found" : "No matching passages found"}</h3></div><span className="rag-mode-pill">Lexical retrieval</span></div>
+                  {queryResult.answer && <div className="rag-answer"><p className="rag-kicker">AI ANSWER · {queryResult.answer.model}</p><p>{queryResult.answer.text}</p>{queryResult.answer.citations.length > 0 && <small>Sources: {queryResult.answer.citations.map(id => "0" + (queryResult.evidence.findIndex(item => item.evidence_id === id) + 1)).join(", ")}</small>}</div>}
                   <p className="rag-result-explainer">{queryResult.note}</p>
                   {queryResult.evidence.map((item, index) => {
                     const expanded = expandedEvidence.includes(item.evidence_id);
@@ -328,7 +330,7 @@ export default function RAGStudioPage() {
                       <div className="rag-evidence-feedback"><span>Was this passage useful?</span><button disabled={busy !== ""} onClick={() => void sendFeedback("helpful", item)}>Useful</button><button disabled={busy !== ""} onClick={() => void sendFeedback("unhelpful", item)}>Not useful</button></div>
                     </article>;
                   })}
-                  <p className="rag-disclaimer">These are retrieved source passages, not an AI-generated answer. Similarity scores indicate ranking strength, not factual certainty. NEXUS does not currently have a hosted answer-generation provider connected.</p>
+                  <p className="rag-disclaimer">{queryResult.answer ? "The AI answer is generated only from the passages above; check its sources before relying on it." : "These are retrieved source passages, not an AI-generated answer."} Similarity scores indicate ranking strength, not factual certainty.</p>
                 </div>
               )}
             </section>

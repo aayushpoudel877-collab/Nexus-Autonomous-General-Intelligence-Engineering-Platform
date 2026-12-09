@@ -17,6 +17,7 @@ dependencies = [
   "email-validator>=2.2,<3.0",
   "cryptography>=43,<47",
   "python-multipart>=0.0.9,<1.0",
+  "httpx>=0.27,<1.0",
 ]
 [project.optional-dependencies]
 documents = [

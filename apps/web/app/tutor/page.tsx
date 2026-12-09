@@ -92,7 +92,7 @@ export default function TutorPage() {
           <textarea id="tutor-question" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={8000} rows={4} placeholder="What would you like to understand?" />
           <button type="submit" disabled={!active || loading || !question.trim()}>{loading ? "Thinking…" : "Send question"}</button>
         </form>
-        <p className="muted">Provider status: local fallback unless a hosted AI provider is configured. The fallback is transparent and does not pretend to be a live model.</p>
+        <p className="muted">Answers come from the AI model the server is configured with (free Ollama by default). If no model is reachable, the tutor says so and falls back to course notes.</p>
       </article>
     </section>
   </main>;
