@@ -1,3 +1,4 @@
+from dataclasses import replace
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -27,6 +28,7 @@ from ..services.tutor import LocalTutorProvider, TutorContext, estimate_tokens
 
 router = APIRouter(prefix="/tutor", tags=["ai-tutor"])
 local_provider = LocalTutorProvider()
+MAX_HISTORY_MESSAGES = 10
 
 
 async def _owned_conversation(
@@ -180,6 +182,17 @@ async def send_message(
                     snippet[:2800] for snippet in snippets.all() if snippet
                 ),
             )
+
+    recent = await db.scalars(
+        select(TutorMessage)
+        .where(TutorMessage.conversation_id == conversation.id)
+        .order_by(TutorMessage.created_at.desc(), TutorMessage.id.desc())
+        .limit(MAX_HISTORY_MESSAGES)
+    )
+    context = replace(
+        context,
+        history=tuple((m.role, m.content[:4000]) for m in reversed(recent.all())),
+    )
 
     user_message = TutorMessage(
         conversation_id=conversation.id,

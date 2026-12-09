@@ -80,7 +80,7 @@ async def create_api_key(
     )
     await db.commit()
     await db.refresh(key)
-    return DeveloperApiKeyCreated.model_validate(key).model_copy(update={"secret": secret})
+    return DeveloperApiKeyCreated(**DeveloperApiKeyRead.model_validate(key).model_dump(), secret=secret)
 
 
 @router.post("/api-keys/{key_id}/revoke", response_model=DeveloperApiKeyRead)

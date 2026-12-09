@@ -10,7 +10,7 @@ depends_on = None
 
 def upgrade() -> None:
     uuid = postgresql.UUID(as_uuid=True)
-    op.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+    # gen_random_uuid() is built into PostgreSQL 13+, so pgcrypto is not required.
     op.create_table("organizations",
         sa.Column("id", uuid, primary_key=True),
         sa.Column("name", sa.String(160), nullable=False),

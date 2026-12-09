@@ -38,6 +38,23 @@ NEXUS-Ω is a research-driven monorepo for building governed autonomous AI syste
 
 These are scoped foundations, not a claim that the complete long-term platform is production-ready. Full distributed rate limiting, production tracing, secret rotation, disaster recovery, binary multimodal processing, verified benchmark execution, durable vector indexing, semantic entailment evaluation, and multilingual/low-resource retrieval remain future work.
 
+## Running NEXUS
+
+Copy `.env.example` to `.env` first. The `NEXUS_AI_*` settings choose the AI model behind the Tutor and RAG answers; the free options are listed in that file, and one of them (Pollinations) needs no account or key.
+
+**With Docker:** `docker compose up --build` starts PostgreSQL, Redis, the API (http://localhost:8000), the web app (http://localhost:3000) and both workers.
+
+**Without Docker:** install PostgreSQL 16 and Node.js 22, create a database, and set `DATABASE_URL` in `.env` (for example `postgresql+asyncpg://postgres:YOUR_PASSWORD@localhost:5432/nexus`). Then:
+
+```bash
+pip install -e '.[documents,dev]'
+python scripts/dev.py
+```
+
+The script checks the database connection, applies migrations and starts the API and web app; Ctrl+C stops both. The sandbox execution and workflow orchestrator workers run only under Docker.
+
+The Developer, Governance and Execution pages use two kinds of access: owner/admin actions use your sign-in, and plugin, integration and execution calls use a developer API key that you create on the Developer page and paste into the page. The key is kept only in that browser tab.
+
 ## Development
 
 Python requirements and optional development dependencies are defined in `pyproject.toml`. The web application has its own package configuration under `apps/web`.

@@ -81,3 +81,19 @@ async def test_tutor_uses_model_reply_and_falls_back_when_unreachable():
 
     fallback = await _provider(down).respond("What is a derivative?", TutorContext())
     assert fallback.provider == "local"
+
+
+@pytest.mark.asyncio
+async def test_tutor_sends_conversation_history_before_new_question():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["messages"] = json.loads(request.content)["messages"]
+        return _reply("For example, a speedometer.")
+
+    history = (("user", "What is a derivative?"), ("assistant", "A rate of change."))
+    await _provider(handler).respond("Give an example of it.", TutorContext(history=history))
+    roles = [m["role"] for m in seen["messages"]]
+    assert roles == ["system", "user", "assistant", "user"]
+    assert seen["messages"][1]["content"] == "What is a derivative?"
+    assert seen["messages"][-1]["content"].endswith("Give an example of it.")

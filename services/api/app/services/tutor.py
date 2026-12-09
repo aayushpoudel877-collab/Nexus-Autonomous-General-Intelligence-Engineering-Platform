@@ -9,6 +9,8 @@ from dataclasses import dataclass
 class TutorContext:
     course_title: str | None = None
     lesson_snippets: tuple[str, ...] = ()
+    # Earlier (role, content) turns of this conversation, oldest first.
+    history: tuple[tuple[str, str], ...] = ()
 
 @dataclass(frozen=True)
 class TutorReply:

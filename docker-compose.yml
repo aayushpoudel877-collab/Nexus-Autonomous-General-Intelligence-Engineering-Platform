@@ -88,6 +88,15 @@ services:
         condition: service_healthy
       api:
         condition: service_started
+  web:
+    build:
+      context: apps/web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   nexus_pg:
   nexus_artifacts:
