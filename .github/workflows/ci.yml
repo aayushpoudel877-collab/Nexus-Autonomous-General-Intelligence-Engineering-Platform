@@ -122,11 +122,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build API image with document extraction dependencies
-        run: docker build -f services/api/Dockerfile -t nexus-api-ci .
-      - name: Build execution worker image
-        run: docker build -f services/execution/Dockerfile -t nexus-execution-ci .
-      - name: Build workflow orchestrator image
-        run: docker build -f services/orchestrator/Dockerfile -t nexus-orchestrator-ci .
-      - name: Build web image
-        run: docker build -t nexus-web-ci apps/web
+      - name: Build and start the full stack
+        run: docker compose up -d --build --wait --wait-timeout 420
+      - name: API, migrations and web app respond
+        run: |
+          curl -fsS -H "Host: localhost" localhost:8000/api/v1/health/ready
+          curl -fsS -o /dev/null localhost:3000/
+          curl -fsS -o /dev/null localhost:3000/developer
+          docker compose ps
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: always()
+        run: docker compose down -v
