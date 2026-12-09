@@ -128,3 +128,5 @@ jobs:
         run: docker build -f services/execution/Dockerfile -t nexus-execution-ci .
       - name: Build workflow orchestrator image
         run: docker build -f services/orchestrator/Dockerfile -t nexus-orchestrator-ci .
+      - name: Build web image
+        run: docker build -t nexus-web-ci apps/web

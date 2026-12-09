@@ -125,6 +125,11 @@ class OpenAICompatibleProvider:
             result = await self._chat(
                 [
                     {"role": "system", "content": TUTOR_SYSTEM_PROMPT},
+                    *(
+                        {"role": role, "content": content}
+                        for role, content in context.history
+                        if role in ("user", "assistant")
+                    ),
                     {"role": "user", "content": "\n\n".join(parts)},
                 ],
                 max_tokens=1200,
