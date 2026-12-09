@@ -14,7 +14,7 @@ type Health = {
 };
 type Document = { id: string; title: string; source_uri: string; status: string; content_chars: number; created_at: string };
 type Evidence = { evidence_id: string; document_id: string; chunk_id: string; title: string; source_uri: string; text: string; start_char: number; end_char: number; score: number; character_ngram_score?: number };
-type QueryResult = { query: string; retrieval_mode: string; character_ngram_weight?: number; evidence: Evidence[]; note: string };
+type QueryResult = { query: string; retrieval_mode: string; character_ngram_weight?: number; evidence: Evidence[]; answer?: { text: string; citations: string[]; model: string } | null; note: string };
 type Feedback = { id: string; query_sha256: string; evidence_ids: string[]; rating: "helpful" | "unhelpful"; note: string; status: "new" | "triaged" | "resolved" | "ignored"; created_at: string };
 type FeedbackPage = { items: Feedback[]; total: number; limit: number; offset: number; has_more: boolean };
 type FeedbackBulkPreview = { requested: number; target_status: string; eligible: number; unchanged: number; blocked: number; blocked_by_status: Record<string, number>; can_apply: boolean; privacy: string; notice: string };
@@ -288,6 +288,7 @@ export default function RAGOperatorPage() {
         </form>
         {queryResult && <div style={{ marginTop: 20 }}>
           <p className="muted">Mode: <strong>{queryResult.retrieval_mode}</strong> · character n-gram weight {((queryResult.character_ngram_weight ?? 0) * 100).toFixed(0)}% · {queryResult.evidence.length} evidence item(s)</p>
+          {queryResult.answer && <div className="rag-answer"><p className="rag-kicker">AI ANSWER · {queryResult.answer.model}</p><p>{queryResult.answer.text}</p></div>}
           <p>{queryResult.note}</p>
           <div style={{ display: "grid", gap: 12 }}>
             {queryResult.evidence.map(item => <article key={item.evidence_id}>

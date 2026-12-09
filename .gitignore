@@ -10,3 +10,7 @@ node_modules/
 dist/
 coverage/
 .DS_Store
+
+# local dev
+*.db
+*.egg-info/

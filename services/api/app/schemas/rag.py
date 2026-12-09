@@ -109,9 +109,17 @@ class RAGEvidenceRead(BaseModel):
     character_ngram_score: float = 0.0
 
 
+class RAGAnswerRead(BaseModel):
+    text: str
+    citations: list[str]
+    abstained: bool
+    model: str
+
+
 class RAGQueryResponse(BaseModel):
     query: str
     retrieval_mode: Literal["lexical"]
     character_ngram_weight: float = 0.0
     evidence: list[RAGEvidenceRead]
+    answer: RAGAnswerRead | None = None
     note: str

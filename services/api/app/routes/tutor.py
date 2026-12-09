@@ -22,10 +22,11 @@ from ..schemas.tutor import (
     TutorMessageCreate,
     TutorMessageRead,
 )
+from ..services.llm import get_ai_provider
 from ..services.tutor import LocalTutorProvider, TutorContext, estimate_tokens
 
 router = APIRouter(prefix="/tutor", tags=["ai-tutor"])
-provider = LocalTutorProvider()
+local_provider = LocalTutorProvider()
 
 
 async def _owned_conversation(
@@ -106,7 +107,9 @@ async def create_conversation(
     )
     db.add(conversation)
     await db.commit()
+    # Load messages eagerly: the response model reads them and async sessions can't lazy-load.
     await db.refresh(conversation)
+    await db.refresh(conversation, attribute_names=["messages"])
     return conversation
 
 
@@ -187,7 +190,7 @@ async def send_message(
         model="input",
     )
     db.add(user_message)
-    reply = await provider.respond(question, context)
+    reply = await (get_ai_provider() or local_provider).respond(question, context)
     assistant_message = TutorMessage(
         conversation_id=conversation.id,
         role="assistant",

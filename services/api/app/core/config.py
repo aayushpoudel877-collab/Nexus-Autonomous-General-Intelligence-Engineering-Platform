@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,6 +26,12 @@ class Settings(BaseSettings):
         default="/var/lib/nexus/artifacts",
         validation_alias=AliasChoices("NEXUS_ARTIFACT_ROOT", "artifact_root"),
     )
+    # Free AI: "openai_compatible" talks to Ollama (default URL) or any free OpenAI-style API.
+    nexus_ai_provider: Literal["local", "openai_compatible"] = "local"
+    nexus_ai_base_url: str = "http://localhost:11434/v1"
+    nexus_ai_model: str = "llama3.2"
+    nexus_ai_api_key: str = ""
+    nexus_ai_timeout_seconds: float = Field(default=60.0, gt=0, le=120)
 
     @model_validator(mode="after")
     def validate_production_security_settings(self) -> "Settings":

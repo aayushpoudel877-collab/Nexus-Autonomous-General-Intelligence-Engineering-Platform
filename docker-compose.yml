@@ -28,6 +28,11 @@ services:
       NEXUS_ALLOWED_HOSTS: ${NEXUS_ALLOWED_HOSTS:-localhost,127.0.0.1}
       NEXUS_ARTIFACT_ROOT: /var/lib/nexus/artifacts
       NEXUS_RUNTIME_ROOT: /var/lib/nexus/runtime
+      NEXUS_AI_PROVIDER: ${NEXUS_AI_PROVIDER:-local}
+      NEXUS_AI_BASE_URL: ${NEXUS_AI_BASE_URL:-http://host.docker.internal:11434/v1}
+      NEXUS_AI_MODEL: ${NEXUS_AI_MODEL:-llama3.2}
+      NEXUS_AI_API_KEY: ${NEXUS_AI_API_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     command: ["sh", "-c", "alembic upgrade head && uvicorn services.api.app.main:app --host 0.0.0.0 --port 8000"]
     ports: ["127.0.0.1:8000:8000"]
     volumes:
