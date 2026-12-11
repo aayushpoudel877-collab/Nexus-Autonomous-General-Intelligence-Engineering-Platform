@@ -23,6 +23,7 @@ from .routes.rag import router as rag_router
 from .routes.rag_upload import router as rag_upload_router
 from .routes.rag_operator import router as rag_operator_router
 from .routes.rag_agentic import router as rag_agentic_router
+from .routes.quote_check import router as quote_check_router
 
 app = FastAPI(title="NEXUS-Ω API", version="0.25.0")
 
@@ -57,5 +58,6 @@ app.include_router(rag_router, prefix="/api/v1")
 app.include_router(rag_upload_router, prefix="/api/v1")
 app.include_router(rag_operator_router, prefix="/api/v1")
 app.include_router(rag_agentic_router, prefix="/api/v1")
+app.include_router(quote_check_router, prefix="/api/v1")
 
 app.middleware("http")(security_middleware)
