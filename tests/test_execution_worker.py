@@ -1,3 +1,4 @@
+import sys
 import asyncio
 
 import hashlib
@@ -6,6 +7,9 @@ import pytest
 
 from services.api.app.models import ExecutionRequest
 from services.execution.executor import SandboxAdmissionExecutor
+
+# The sandbox runs in Linux containers: Unix sockets, process groups and POSIX container paths.
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX host (Linux sandbox)")
 
 
 @pytest.mark.asyncio
@@ -30,7 +34,6 @@ def test_phase_15_worker_package_is_importable():
     assert settings.worker_id
     assert settings.poll_seconds > 0
     assert settings.lease_seconds >= 5
-
 
 
 @pytest.mark.asyncio
@@ -63,7 +66,6 @@ async def test_phase_15_worker_requires_staged_verified_artifact(tmp_path, monke
 
     assert outcome.success is False
     assert outcome.error_code == "artifact_admission_rejected"
-
 
 
 @pytest.mark.asyncio
@@ -115,7 +117,6 @@ async def test_phase_15_worker_prepares_pinned_sandbox_after_verified_artifact(
     assert outcome.result["artifact_digest"] == digest
 
 
-
 @pytest.mark.asyncio
 async def test_phase_16_worker_launches_only_when_explicitly_enabled(
     tmp_path, monkeypatch
@@ -164,6 +165,7 @@ async def test_phase_16_worker_launches_only_when_explicitly_enabled(
     assert outcome.error_code == "sandbox_launcher_disabled"
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_phase_16_worker_classifies_missing_sandbox_runtime(
     tmp_path, monkeypatch
@@ -222,6 +224,7 @@ async def test_phase_16_worker_classifies_missing_sandbox_runtime(
     assert outcome.error_code == "sandbox_runtime_unavailable"
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_phase_16_worker_records_successful_sandbox_result(
     tmp_path, monkeypatch
@@ -292,6 +295,7 @@ async def test_phase_16_worker_records_successful_sandbox_result(
     assert outcome.result["stdout"] == "ok"
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_phase_17_executor_classifies_cancelled_sandbox(
     tmp_path, monkeypatch
@@ -360,6 +364,7 @@ async def test_phase_17_executor_classifies_cancelled_sandbox(
     assert outcome.result["status"] == "cancelled"
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_phase_18_allowlisted_execution_uses_only_egress_broker_mounts(
     tmp_path, monkeypatch
