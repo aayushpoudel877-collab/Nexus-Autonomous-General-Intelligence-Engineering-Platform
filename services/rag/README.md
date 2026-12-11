@@ -15,6 +15,7 @@ A tenant-aware Retrieval-Augmented Generation (RAG) subsystem for NEXUS-Ω. The 
 - Content-addressed, versioned grounding calibration baseline manifests with explicit approval reasons, hash verification, and guarded baseline replacement.
 - Reproducible calibration provenance sidecars binding reports to source revisions, evaluator identifiers, and exact input-file hashes; provenance is not approval.
 - Deterministic grounding calibration release decisions with configurable regression tolerances, fail-closed manifest validation, atomic JSON decision artifacts, and default rejection of calibration case-set drift.
+- Phase 57 evidence provenance validation: citation IDs resolve to unique retrieved evidence, quotes match source text, offsets and normalized scores are checked, and diagnostics never echo private source text.
 - Validated multimodal text representations with source provenance, credential-like metadata filtering, and collision-safe representation IDs; OCR/transcription providers remain unconnected.
 - Bounded graph-assisted retrieval over explicit tenant-scoped entity/chunk associations, with deterministic paths and limits on seeds, edges, entities, associations, and hops.
 - Offline prompt-injection marker evaluation with false-positive/false-negative reporting and language/risk slices; it is a heuristic, not a security boundary.
@@ -50,6 +51,28 @@ This evaluates retrieval against provided relevance labels; it does not measure 
 
 ## Boundaries
 The RAG API and ingestion foundations exist, but concrete hosted embedding/generation providers and durable external vector indexing remain separate integration tasks. Phase 35 governance helpers define contracts only: they do not emit telemetry, physically delete external index records, run retention jobs, or approve model cards. The API must derive organization scope from authenticated membership and own transaction commits. Citation checks and lexical grounding signals do not prove semantic entailment. Treat retrieved text as untrusted data, never as instructions.
+
+## Source artifact integrity (Phase 54)
+
+`services.rag.source_integrity` verifies supplied source bytes against the SHA-256 digest captured by ingestion. Receipts contain only artifact IDs, digests, byte counts, status, and reason codes; raw source content is never stored in a receipt. Checks are bounded to 25 MiB per artifact and 500 artifacts per batch by default. Mismatches are signals for investigation, not proof of malicious tampering, and never mutate lifecycle state. The helper is intentionally storage-agnostic; a scheduled worker, persistent audit sink, and external index checks are not yet wired.
+
+Run the focused contract tests with:
+
+```bash
+pytest tests/test_rag_source_integrity.py
+```
+
+## Evidence and citation integrity (Phase 57)
+
+`services.rag.evidence_integrity` validates evidence identities, source locators, character offsets, normalized retrieval scores, citation references, and exact quote membership. Reports use stable issue codes and indices rather than copying raw source text or quotes. Limits are 100 evidence items, 200 citations, 12,000 characters per evidence text, and 4,000 characters per quote. This is a structural provenance check, not proof of truth or semantic entailment.
+
+Run the focused checks with:
+
+```bash
+pytest tests/test_rag_evidence_integrity.py tests/test_rag_evidence_fixture_vectors.py
+```
+
+See `docs/rag/phase-57-evidence-citation-integrity.md` for the full contract and limitations.
 
 ## Quick start
 From the repository root:
