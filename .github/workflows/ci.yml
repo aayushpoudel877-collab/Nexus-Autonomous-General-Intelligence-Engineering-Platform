@@ -127,8 +127,10 @@ jobs:
       - name: API, migrations and web app respond
         run: |
           curl -fsS -H "Host: localhost" localhost:8000/api/v1/health/ready
-          curl -fsS -o /dev/null localhost:3000/
+          # The web container has no healthcheck, so --wait can return before Next.js listens.
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null localhost:3000/
           curl -fsS -o /dev/null localhost:3000/developer
+          curl -fsS -o /dev/null localhost:3000/quote-check
           docker compose ps
       - if: failure()
         run: docker compose logs --tail 200

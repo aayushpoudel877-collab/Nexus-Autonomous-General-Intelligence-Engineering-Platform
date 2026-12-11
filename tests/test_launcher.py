@@ -1,8 +1,12 @@
+import sys
 import asyncio
 
 import pytest
 
 from services.execution.launcher import LauncherOutputLimitExceeded, launch_sandbox, new_cidfile
+
+# The sandbox runs in Linux containers: Unix sockets, process groups and POSIX container paths.
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX host (Linux sandbox)")
 
 
 class _FakeStream:
@@ -80,6 +84,7 @@ async def test_launcher_output_limit_exception_type_is_public():
     assert issubclass(LauncherOutputLimitExceeded, RuntimeError)
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_launcher_terminates_when_cancellation_is_requested(tmp_path, monkeypatch):
     process = _FakeProcess(stdout=b"", stderr=b"", returncode=-15)

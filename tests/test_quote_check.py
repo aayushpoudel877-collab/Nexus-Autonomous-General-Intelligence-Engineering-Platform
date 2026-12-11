@@ -134,3 +134,49 @@ def test_rate_limit_blocks_after_30_requests():
     body = {"answer": "x", "sources": [{"name": "A", "text": "a"}]}
     codes = [client.post("/api/v1/quote-check", json=body).status_code for _ in range(31)]
     assert codes[:30] == [200] * 30 and codes[30] == 429
+
+
+def _pdf_with_text(text: str) -> bytes:
+    """A minimal one-page PDF whose page shows `text` in Helvetica."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+    return bytes(out)
+
+
+def _check_uploaded(filename: str, data: bytes, mime: str, quote: str) -> str:
+    extracted = client.post("/api/v1/quote-check/extract", files={"file": (filename, data, mime)})
+    assert extracted.status_code == 200, extracted.text
+    source = extracted.json()
+    body = {"answer": f'The ruling said "{quote}".', "sources": [{"name": source["name"], "text": source["text"]}]}
+    return client.post("/api/v1/quote-check", json=body).json()["results"][0]["status"]
+
+
+def test_quote_from_uploaded_pdf_is_verified():
+    pdf = _pdf_with_text("The appeal is dismissed because the notice was filed late.")
+    assert _check_uploaded("ruling.pdf", pdf, "application/pdf", "the notice was filed late") == "verified"
+
+
+def test_quote_from_uploaded_word_file_is_verified():
+    import io
+
+    docx = pytest.importorskip("docx")
+    document = docx.Document()
+    document.add_paragraph("The appeal is dismissed because the notice was filed late.")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    assert _check_uploaded("ruling.docx", buffer.getvalue(), mime, "the notice was filed too late") == "altered"

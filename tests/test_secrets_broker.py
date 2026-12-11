@@ -16,6 +16,9 @@ from services.secrets.broker import (
 )
 from services.secrets.process import _sanitized_environment, create_secret_broker
 
+# The sandbox runs in Linux containers: Unix sockets, process groups and POSIX container paths.
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX host (Linux sandbox)")
+
 
 def test_secret_broker_environment_excludes_control_plane_secrets(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://secret")
@@ -31,6 +34,7 @@ def test_secret_value_limit_is_bounded():
     assert MAX_SECRET_VALUE_BYTES == 64 * 1024
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_secret_broker_rejects_unknown_grant(tmp_path, monkeypatch):
     async def fail_provider(_secret_ref):
@@ -69,6 +73,7 @@ async def test_secret_broker_rejects_unknown_grant(tmp_path, monkeypatch):
         await broker.stop()
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_secret_broker_returns_only_requested_grant(tmp_path, monkeypatch):
     async def fake_provider(secret_ref):
@@ -109,6 +114,7 @@ async def test_secret_broker_returns_only_requested_grant(tmp_path, monkeypatch)
         await broker.stop()
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_secret_broker_subprocess_uses_external_provider_without_secrets_in_env(
     tmp_path, monkeypatch

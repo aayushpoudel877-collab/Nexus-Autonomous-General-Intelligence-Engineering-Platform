@@ -1,3 +1,4 @@
+import sys
 import asyncio
 import json
 
@@ -14,7 +15,11 @@ from services.egress.broker import (
 )
 from services.egress.process import _sanitized_environment, create_egress_broker
 
+# The sandbox runs in Linux containers: Unix sockets, process groups and POSIX container paths.
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX host (Linux sandbox)")
 
+
+@posix_only
 @pytest.mark.asyncio
 async def test_broker_authenticates_requests_and_returns_structured_result(tmp_path, monkeypatch):
     async def fake_request(**_kwargs):
@@ -61,6 +66,7 @@ async def test_broker_authenticates_requests_and_returns_structured_result(tmp_p
         await broker.stop()
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_broker_rejects_bad_token(tmp_path, monkeypatch):
     async def fake_request(**_kwargs):
@@ -211,6 +217,7 @@ def test_egress_broker_environment_does_not_inherit_control_plane_secrets(
     assert "REDIS_URL" not in env
 
 
+@posix_only
 @pytest.mark.asyncio
 async def test_egress_broker_subprocess_lifecycle(tmp_path):
     broker, token_path = await create_egress_broker(
