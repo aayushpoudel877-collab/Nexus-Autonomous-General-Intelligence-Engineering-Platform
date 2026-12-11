@@ -1,5 +1,6 @@
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 
 from services.api.app.main import app
@@ -65,6 +66,13 @@ def test_large_inputs_finish_quickly():
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def fresh_rate_limit(monkeypatch):
+    from services.api.app.routes import quote_check as route
+
+    monkeypatch.setattr(route, "_hits", route.defaultdict(route.deque))
+
+
 def test_route_is_public_and_counts_outcomes():
     answer = '"the steel supports had corroded beyond safe repair" "the steel supports had rusted beyond safe repair" "the mayor promised free bus rides"'
     response = client.post("/api/v1/quote-check", json={"answer": answer, "sources": [{"name": "Minutes", "text": SOURCE}]})
@@ -78,3 +86,51 @@ def test_route_rejects_missing_or_oversized_input():
     assert client.post("/api/v1/quote-check", json=big).status_code == 422
     many = {"answer": "x", "sources": [{"name": "A", "text": "a"}] * 11}
     assert client.post("/api/v1/quote-check", json=many).status_code == 422
+
+
+def test_found_quote_shows_surrounding_context():
+    [result] = check_quotes('"a replacement crossing will open"', [("Minutes", SOURCE)])
+    assert result.context_before.endswith("beyond safe repair, and")
+    assert result.context_after.startswith("in spring 2027.")
+
+
+def test_numbers_flag_figures_missing_from_sources():
+    from services.rag.quote_check import check_numbers
+
+    answer = "Costs rose by 45% to 2,000 dollars. The bridge opens in 2027. It is 3.50 km long."
+    source = "Costs rose by 40% to 2000 dollars. The crossing opens in spring 2027 and is 3.5 km long."
+    numbers = {n.value: (n.found, n.sentence) for n in check_numbers(answer, [("S", source)])}
+    assert numbers["45%"] == (False, "Costs rose by 45% to 2,000 dollars.")
+    assert numbers["2,000"][0] and numbers["2027"][0] and numbers["3.50"][0]
+
+
+def test_numbers_match_devanagari_digits():
+    from services.rag.quote_check import check_numbers
+
+    [number] = check_numbers("Population is २०२७ now.", [("S", "Population 2027")])
+    assert number.found
+
+
+def test_route_returns_numbers():
+    body = {"answer": "It opens in 2028.", "sources": [{"name": "Minutes", "text": SOURCE}]}
+    numbers = client.post("/api/v1/quote-check", json=body).json()["numbers"]
+    assert numbers == [{"value": "2028", "sentence": "It opens in 2028.", "found": False}]
+
+
+def test_extract_reads_text_file_and_cuts_long_text():
+    short = client.post("/api/v1/quote-check/extract", files={"file": ("minutes.txt", SOURCE.encode(), "text/plain")})
+    assert short.status_code == 200
+    assert short.json() == {"name": "minutes.txt", "text": SOURCE, "truncated": False}
+    long = client.post("/api/v1/quote-check/extract", files={"file": ("big.txt", b"a " * 60_000, "text/plain")})
+    assert long.json()["truncated"] and len(long.json()["text"]) == 100_000
+
+
+def test_extract_rejects_unsupported_file():
+    response = client.post("/api/v1/quote-check/extract", files={"file": ("x.exe", b"MZ", "application/octet-stream")})
+    assert response.status_code == 422
+
+
+def test_rate_limit_blocks_after_30_requests():
+    body = {"answer": "x", "sources": [{"name": "A", "text": "a"}]}
+    codes = [client.post("/api/v1/quote-check", json=body).status_code for _ in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
